@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Home Value Compare — Investor AVM Tool</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #0C0D0F;
+  --surface:   #141518;
+  --surface2:  #1C1E23;
+  --surface3:  #24272E;
+  --border:    rgba(255,255,255,0.07);
+  --border2:   rgba(255,255,255,0.12);
+  --text:      #F0EDE8;
+  --text2:     #8A8880;
+  --text3:     #5A5856;
+  --gold:      #C9A84C;
+  --gold-dim:  rgba(201,168,76,0.15);
+  --green:     #3DB87A;
+  --green-dim: rgba(61,184,122,0.12);
+  --red:       #E05252;
+  --red-dim:   rgba(224,82,82,0.12);
+  --amber:     #E08C30;
+  --amber-dim: rgba(224,140,48,0.12);
+  --radius:    12px;
+  --radius-lg: 18px;
+}
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  line-height: 1.6;
+}
+
+.app { max-width: 860px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+
+/* Header */
+.header { margin-bottom: 2.5rem; }
+.header-top { display: flex; align-items: baseline; gap: 14px; margin-bottom: 4px; }
+.logo { font-family: 'DM Serif Display', serif; font-size: 1.9rem; color: var(--text); letter-spacing: -0.02em; }
+.logo span { color: var(--gold); }
+.tagline { font-size: 0.78rem; color: var(--text3); letter-spacing: 0.12em; text-transform: uppercase; font-weight: 500; }
+
+/* Card */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.5rem; margin-bottom: 1rem; }
+.card-title { font-size: 0.7rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--text3); margin-bottom: 1.1rem; }
+
+/* Fields */
+.field-wrap { display: flex; flex-direction: column; gap: 5px; }
+.field-wrap label { font-size: 0.72rem; color: var(--text2); font-weight: 500; letter-spacing: 0.05em; }
+.field-wrap input, .field-wrap select, .field-wrap textarea {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.9rem;
+  padding: 0 12px;
+  transition: border-color 0.2s, background 0.2s;
+  width: 100%;
+  -webkit-appearance: none;
+}
+.field-wrap input { height: 42px; }
+.field-wrap input::placeholder { color: var(--text3); }
+.field-wrap input:focus, .field-wrap select:focus, .field-wrap textarea:focus {
+  outline: none;
+  border-color: var(--gold);
+  background: var(--surface3);
+}
+.field-wrap select option { background: #1C1E23; }
+.field-wrap textarea { padding: 10px 12px; resize: vertical; min-height: 72px; }
+.field-wrap textarea::placeholder { color: var(--text3); }
+
+/* Grids */
+.search-grid { display: grid; grid-template-columns: 1fr 1fr 80px; gap: 10px; margin-bottom: 10px; }
+.search-full { grid-column: 1 / -1; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.three-col { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; }
+
+/* Buttons */
+.btn { border: none; border-radius: var(--radius); cursor: pointer; font-family: 'DM Sans', sans-serif; font-size: 0.88rem; font-weight: 600; height: 42px; padding: 0 22px; transition: opacity 0.15s, transform 0.1s; white-space: nowrap; }
+.btn:hover { opacity: 0.88; }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--gold); color: #0C0D0F; }
+.btn-ghost { background: var(--surface2); border: 1px solid var(--border2); color: var(--text2); }
+.btn-ghost:hover { color: var(--text); }
+.btn-sm { height: 32px; font-size: 0.78rem; padding: 0 14px; }
+.btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+/* ── Mode Toggle ───────────────────────────────────────────────────── */
+.mode-toggle {
+  display: flex;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  padding: 4px;
+  margin-bottom: 1.25rem;
+  width: fit-content;
+  gap: 4px;
+}
+.mode-btn {
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 6px 16px;
+  transition: all 0.18s;
+  color: var(--text3);
+  background: transparent;
+}
+.mode-btn.active {
+  background: var(--gold);
+  color: #0C0D0F;
+}
+
+/* ── Manual Entry ─────────────────────────────────────────────────── */
+.manual-entry-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.manual-source-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.manual-source-label.zillow  { color: #5B9EFF; }
+.manual-source-label.redfin  { color: #FF6B6B; }
+.manual-source-label.realtor { color: #FF8C8C; }
+
+.manual-hint {
+  font-size: 0.75rem;
+  color: var(--text3);
+  margin-bottom: 14px;
+  line-height: 1.5;
+}
+.manual-hint a { color: var(--gold); text-decoration: none; }
+.manual-hint a:hover { text-decoration: underline; }
+
+.source-group { display: flex; flex-direction: column; gap: 8px; }
+
+/* ── Results ──────────────────────────────────────────────────────── */
+#results { display: none; }
+#results.visible { display: block; animation: fadeUp 0.35s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+.result-address { font-family: 'DM Serif Display', serif; font-size: 1.25rem; color: var(--text); margin-bottom: 1.25rem; letter-spacing: -0.01em; }
+
+.avm-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 10px; }
+.avm-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem 1rem; position: relative; overflow: hidden; }
+.avm-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; }
+.avm-card.zillow::before  { background: #5B9EFF; }
+.avm-card.redfin::before  { background: #FF6B6B; }
+.avm-card.realtor::before { background: #FF8C8C; }
+.avm-source { font-size: 0.68rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); font-weight: 600; margin-bottom: 6px; }
+.avm-value { font-family: 'DM Serif Display', serif; font-size: 1.6rem; color: var(--text); letter-spacing: -0.02em; }
+.avm-range { font-size: 0.72rem; color: var(--text3); margin-top: 3px; }
+.avm-badge { display: inline-block; font-size: 0.65rem; padding: 2px 7px; border-radius: 20px; font-weight: 600; margin-top: 6px; }
+.badge-high { background: var(--green-dim); color: var(--green); }
+.badge-low  { background: var(--red-dim);   color: var(--red); }
+.badge-mid  { background: var(--gold-dim);  color: var(--gold); }
+.avm-na { color: var(--text3); font-size: 0.85rem; font-style: italic; margin-top: 8px; }
+
+.summary-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 10px; }
+.summary-cell { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; text-align: center; }
+.summary-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text3); font-weight: 600; margin-bottom: 6px; }
+.summary-val { font-family: 'DM Serif Display', serif; font-size: 1.35rem; color: var(--text); }
+.summary-val.spread { color: var(--amber); }
+
+.variance-warn { display: none; background: var(--amber-dim); border: 1px solid rgba(224,140,48,0.25); border-radius: var(--radius); padding: 0.75rem 1rem; font-size: 0.83rem; color: var(--amber); margin-bottom: 10px; align-items: center; gap: 10px; }
+.variance-warn.visible { display: flex; }
+
+.result-actions { display: flex; gap: 8px; margin-bottom: 1.25rem; flex-wrap: wrap; }
+
+/* ── Investor Tools ───────────────────────────────────────────────── */
+.section-toggle { display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+.toggle-arrow { color: var(--text3); font-size: 0.8rem; transition: transform 0.2s; }
+.toggle-arrow.open { transform: rotate(180deg); }
+
+.investor-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 1rem; }
+.investor-result { background: var(--surface3); border: 1px solid var(--border2); border-radius: var(--radius); padding: 1rem 1.1rem; margin-top: 1rem; }
+.inv-row { display: flex; justify-content: space-between; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 0.85rem; }
+.inv-row:last-child { border-bottom: none; }
+.inv-row .inv-label { color: var(--text2); }
+.inv-row .inv-val   { font-weight: 600; color: var(--text); }
+.inv-row.highlight .inv-val { color: var(--gold); font-family: 'DM Serif Display', serif; font-size: 1.1rem; }
+.inv-row.highlight .inv-label { color: var(--text); font-weight: 500; }
+.inv-row.mao-neg .inv-val { color: var(--red); }
+
+/* ARV selector */
+.arv-selector { display: flex; gap: 8px; margin-top: 1rem; flex-wrap: wrap; align-items: center; }
+.arv-selector label { font-size: 0.75rem; color: var(--text2); margin-right: 4px; }
+.arv-chip { border: 1px solid var(--border2); border-radius: 20px; background: var(--surface2); color: var(--text2); font-size: 0.75rem; font-weight: 600; padding: 4px 12px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: all 0.15s; }
+.arv-chip.active { background: var(--gold-dim); border-color: var(--gold); color: var(--gold); }
+
+/* ── Save / Leads ─────────────────────────────────────────────────── */
+.save-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.save-success { display: none; color: var(--green); font-size: 0.82rem; align-items: center; gap: 6px; }
+.save-success.show { display: flex; }
+
+#leads-section { display: none; }
+#leads-section.visible { display: block; }
+.leads-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+.leads-count { font-size: 0.78rem; color: var(--text3); }
+.lead-item { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem 1.1rem; margin-bottom: 8px; display: flex; align-items: flex-start; gap: 12px; animation: fadeUp 0.25s ease; }
+.lead-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 6px; }
+.lead-dot.active   { background: var(--green); }
+.lead-dot.watching { background: var(--gold); }
+.lead-dot.passed   { background: var(--text3); }
+.lead-dot.offer    { background: #7C6FF7; }
+.lead-body { flex: 1; min-width: 0; }
+.lead-addr { font-size: 0.9rem; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lead-meta { font-size: 0.75rem; color: var(--text3); margin-top: 2px; }
+.lead-notes { font-size: 0.8rem; color: var(--text2); margin-top: 4px; }
+.lead-status { font-size: 0.68rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; padding: 2px 8px; border-radius: 20px; flex-shrink: 0; }
+.status-active   { background: var(--green-dim); color: var(--green); }
+.status-watching { background: var(--gold-dim);  color: var(--gold); }
+.status-passed   { background: rgba(90,88,86,0.2); color: var(--text3); }
+.status-offer    { background: rgba(124,111,247,0.15); color: #7C6FF7; }
+.lead-del { background: none; border: none; color: var(--text3); cursor: pointer; font-size: 1.1rem; padding: 0 2px; line-height: 1; }
+.lead-del:hover { color: var(--red); }
+.empty-leads { text-align: center; padding: 2rem; color: var(--text3); font-size: 0.85rem; }
+
+/* Divider */
+.divider { height: 1px; background: var(--border); margin: 1rem 0; }
+
+/* ── Responsive ───────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .search-grid        { grid-template-columns: 1fr 1fr; }
+  .manual-entry-grid  { grid-template-columns: 1fr; }
+  .avm-grid           { grid-template-columns: 1fr; }
+  .summary-strip      { grid-template-columns: 1fr 1fr; }
+  .investor-grid      { grid-template-columns: 1fr; }
+  .save-grid          { grid-template-columns: 1fr; }
+  .three-col          { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 400px) {
+  .search-grid   { grid-template-columns: 1fr; }
+  .summary-strip { grid-template-columns: 1fr; }
+  .three-col     { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo">Home Value <span>Compare</span></div>
+    </div>
+    <div class="tagline">AVM Aggregator · Investor Acquisition Tool</div>
+  </div>
+
+  <!-- Search + Entry -->
+  <div class="card">
+    <div class="card-title">Property Lookup</div>
+
+    <!-- Address -->
+    <div class="search-grid" style="margin-bottom:16px">
+      <div class="field-wrap search-full">
+        <label>Street Address</label>
+        <input type="text" id="inp-street" placeholder="123 Maple Street" />
+      </div>
+      <div class="field-wrap">
+        <label>City</label>
+        <input type="text" id="inp-city" placeholder="Louisville" />
+      </div>
+      <div class="field-wrap">
+        <label>State</label>
+        <input type="text" id="inp-state" placeholder="KY" maxlength="2" />
+      </div>
+      <div class="field-wrap">
+        <label>ZIP</label>
+        <input type="text" id="inp-zip" placeholder="40202" maxlength="5" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- Mode toggle -->
+    <div style="margin-top:1rem;margin-bottom:0.5rem">
+      <div class="card-title" style="margin-bottom:8px">Enter Estimates</div>
+      <div class="mode-toggle">
+        <button class="mode-btn active" id="mode-3" onclick="setMode('3')">Zillow + Redfin + Realtor</button>
+        <button class="mode-btn" id="mode-2" onclick="setMode('2')">Any 2 Sources</button>
+        <button class="mode-btn" id="mode-1" onclick="setMode('1')">Single Source</button>
+      </div>
+    </div>
+
+    <!-- Source links hint -->
+    <div class="manual-hint">
+      Look up values at:
+      <a href="https://www.zillow.com" target="_blank">Zillow.com</a> ·
+      <a href="https://www.redfin.com" target="_blank">Redfin.com</a> ·
+      <a href="https://www.realtor.com" target="_blank">Realtor.com</a>
+      — then enter them below. At least one value required.
+    </div>
+
+    <!-- Manual entry fields -->
+    <div class="manual-entry-grid" id="entry-grid">
+
+      <!-- Zillow -->
+      <div class="source-group" id="grp-zillow">
+        <div class="manual-source-label zillow">Zillow</div>
+        <div class="field-wrap">
+          <label>Zestimate ($)</label>
+          <input type="number" id="val-z" placeholder="285000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range Low ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="lo-z" placeholder="270000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range High ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="hi-z" placeholder="300000" oninput="liveCalc()" />
+        </div>
+      </div>
+
+      <!-- Redfin -->
+      <div class="source-group" id="grp-redfin">
+        <div class="manual-source-label redfin">Redfin</div>
+        <div class="field-wrap">
+          <label>Estimate ($)</label>
+          <input type="number" id="val-r" placeholder="292000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range Low ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="lo-r" placeholder="275000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range High ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="hi-r" placeholder="310000" oninput="liveCalc()" />
+        </div>
+      </div>
+
+      <!-- Realtor -->
+      <div class="source-group" id="grp-realtor">
+        <div class="manual-source-label realtor">Realtor.com</div>
+        <div class="field-wrap">
+          <label>RealEstimate ($)</label>
+          <input type="number" id="val-rl" placeholder="278000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range Low ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="lo-rl" placeholder="260000" oninput="liveCalc()" />
+        </div>
+        <div class="field-wrap">
+          <label>Range High ($) <span style="color:var(--text3);font-weight:400">optional</span></label>
+          <input type="number" id="hi-rl" placeholder="295000" oninput="liveCalc()" />
+        </div>
+      </div>
+
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-primary" onclick="runSearch()">Calculate</button>
+      <button class="btn btn-ghost" onclick="clearSearch()">Clear</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div id="results">
+
+    <div class="result-address" id="result-addr"></div>
+
+    <!-- Variance warning -->
+    <div class="variance-warn" id="variance-warn">
+      <span>⚠️</span>
+      <span>High variance detected — estimates differ by more than 10%. Review comps manually before making an offer.</span>
+    </div>
+
+    <!-- AVM cards -->
+    <div class="avm-grid" id="avm-grid"></div>
+
+    <!-- Summary -->
+    <div class="summary-strip">
+      <div class="summary-cell">
+        <div class="summary-label">Average</div>
+        <div class="summary-val" id="sum-avg">—</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">Median</div>
+        <div class="summary-val" id="sum-med">—</div>
+      </div>
+      <div class="summary-cell">
+        <div class="summary-label">Spread (High–Low)</div>
+        <div class="summary-val spread" id="sum-spread">—</div>
+      </div>
+    </div>
+
+    <!-- Actions -->
+    <div class="result-actions">
+      <button class="btn btn-ghost btn-sm" onclick="copySummary()">📋 Copy Summary</button>
+      <button class="btn btn-ghost btn-sm" onclick="scrollToEdit()">✏️ Edit Values</button>
+    </div>
+
+    <!-- Investor Tools -->
+    <div class="card">
+      <div class="section-toggle" onclick="toggleInvestor()">
+        <div class="card-title" style="margin:0">Investor Analysis</div>
+        <span class="toggle-arrow" id="inv-arrow">▼</span>
+      </div>
+      <div id="investor-body" style="display:none">
+
+        <!-- ARV selector -->
+        <div class="arv-selector">
+          <label>Use as ARV:</label>
+          <button class="arv-chip active" id="arv-avg"    onclick="setARV('avg')"    >Average</button>
+          <button class="arv-chip"        id="arv-median" onclick="setARV('median')" >Median</button>
+          <button class="arv-chip"        id="arv-low"    onclick="setARV('low')"    >Lowest</button>
+          <button class="arv-chip"        id="arv-custom" onclick="setARV('custom')" >Custom</button>
+        </div>
+        <div id="arv-custom-wrap" style="display:none;margin-top:10px">
+          <div class="field-wrap" style="max-width:220px">
+            <label>Custom ARV ($)</label>
+            <input type="number" id="inv-arv-custom" placeholder="285000" oninput="calcInvestor()" />
+          </div>
+        </div>
+
+        <div class="investor-grid">
+          <div class="field-wrap">
+            <label>Estimated Rehab Cost ($)</label>
+            <input type="number" id="inv-rehab" placeholder="25000" oninput="calcInvestor()" />
+          </div>
+          <div class="field-wrap">
+            <label>Holding Costs ($)</label>
+            <input type="number" id="inv-hold" placeholder="4000" oninput="calcInvestor()" />
+          </div>
+          <div class="field-wrap">
+            <label>Closing Costs ($)</label>
+            <input type="number" id="inv-close" placeholder="3500" oninput="calcInvestor()" />
+          </div>
+          <div class="field-wrap">
+            <label>Desired Profit ($)</label>
+            <input type="number" id="inv-profit" placeholder="30000" oninput="calcInvestor()" />
+          </div>
+          <div class="field-wrap">
+            <label>Assignment Fee ($)</label>
+            <input type="number" id="inv-assign" placeholder="5000" oninput="calcInvestor()" />
+          </div>
+        </div>
+
+        <div class="investor-result" id="inv-result" style="display:none">
+          <div class="inv-row"><span class="inv-label">ARV Used</span><span class="inv-val" id="inv-arv-disp">—</span></div>
+          <div class="inv-row"><span class="inv-label">− Rehab</span><span class="inv-val" id="inv-r-rehab">—</span></div>
+          <div class="inv-row"><span class="inv-label">− Holding Costs</span><span class="inv-val" id="inv-r-hold">—</span></div>
+          <div class="inv-row"><span class="inv-label">− Closing Costs</span><span class="inv-val" id="inv-r-close">—</span></div>
+          <div class="inv-row"><span class="inv-label">− Desired Profit</span><span class="inv-val" id="inv-r-profit">—</span></div>
+          <div class="inv-row"><span class="inv-label">− Assignment Fee</span><span class="inv-val" id="inv-r-assign">—</span></div>
+          <div class="inv-row highlight" id="mao-row"><span class="inv-label">Max Allowable Offer</span><span class="inv-val" id="inv-mao">—</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save Lead -->
+    <div class="card">
+      <div class="card-title">Save Lead</div>
+      <div class="save-grid">
+        <div class="field-wrap" style="grid-column:1/-1">
+          <label>Notes</label>
+          <textarea id="save-notes" placeholder="Motivated seller, needs roof, ARV looks solid…"></textarea>
+        </div>
+        <div class="field-wrap">
+          <label>Status</label>
+          <select id="save-status">
+            <option value="watching">Watching</option>
+            <option value="active">Active</option>
+            <option value="offer">Offer Made</option>
+            <option value="passed">Passed</option>
+          </select>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn btn-primary btn-sm" onclick="saveLead()">Save Lead</button>
+        <div class="save-success" id="save-success">✓ Lead saved</div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <!-- Saved Leads -->
+  <div id="leads-section">
+    <div class="card">
+      <div class="leads-header">
+        <div>
+          <div class="card-title" style="margin-bottom:2px">Saved Leads</div>
+          <div class="leads-count" id="leads-count"></div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">Export CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearAllLeads()">Clear All</button>
+        </div>
+      </div>
+      <div id="leads-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════════
+//  STATE
+// ══════════════════════════════════════════════════════════════════
+let currentData = null;
+let arvMode = 'avg'; // avg | median | low | custom
+
+// ══════════════════════════════════════════════════════════════════
+//  MODE (how many sources)
+// ══════════════════════════════════════════════════════════════════
+let entryMode = '3'; // '3' | '2' | '1'
+
+function setMode(m) {
+  entryMode = m;
+  ['3','2','1'].forEach(x => document.getElementById('mode-'+x).classList.toggle('active', x===m));
+
+  // Show/hide source groups
+  const gz  = document.getElementById('grp-zillow');
+  const gr  = document.getElementById('grp-redfin');
+  const grl = document.getElementById('grp-realtor');
+
+  if (m === '3') {
+    gz.style.display = gr.style.display = grl.style.display = '';
+    // Reset labels
+    setSourceLabel('grp-zillow', 'zillow', 'Zillow', 'Zestimate ($)');
+    setSourceLabel('grp-redfin', 'redfin', 'Redfin', 'Estimate ($)');
+    setSourceLabel('grp-realtor','realtor','Realtor.com','RealEstimate ($)');
+  } else if (m === '2') {
+    gz.style.display = gr.style.display = '';
+    grl.style.display = 'none';
+    setSourceLabel('grp-zillow', 'zillow', 'Source 1', 'Estimate ($)');
+    setSourceLabel('grp-redfin', 'redfin', 'Source 2', 'Estimate ($)');
+    clearInputGroup('grp-realtor');
+  } else {
+    gz.style.display = '';
+    gr.style.display = grl.style.display = 'none';
+    setSourceLabel('grp-zillow', 'zillow', 'Source', 'Estimate ($)');
+    clearInputGroup('grp-redfin');
+    clearInputGroup('grp-realtor');
+  }
+}
+
+function setSourceLabel(grpId, colorClass, name, inputLabel) {
+  const grp = document.getElementById(grpId);
+  const lbl = grp.querySelector('.manual-source-label');
+  lbl.className = 'manual-source-label ' + colorClass;
+  lbl.textContent = name;
+  const inputs = grp.querySelectorAll('label');
+  if (inputs[0]) inputs[0].textContent = inputLabel;
+}
+
+function clearInputGroup(grpId) {
+  document.getElementById(grpId).querySelectorAll('input').forEach(i => i.value = '');
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  CALCULATE
+// ══════════════════════════════════════════════════════════════════
+function getInputVal(id) {
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) || v <= 0 ? null : v;
+}
+
+function liveCalc() {
+  // Silently recalc if results already showing
+  if (currentData) runSearch(true);
+}
+
+function runSearch(silent = false) {
+  const street = document.getElementById('inp-street').value.trim();
+  const city   = document.getElementById('inp-city').value.trim();
+  const state  = document.getElementById('inp-state').value.trim();
+  const zip    = document.getElementById('inp-zip').value.trim();
+
+  if (!street && !silent) { alert('Please enter at least a street address.'); return; }
+
+  // Gather values
+  const sources = [];
+  const vz  = getInputVal('val-z');
+  const vr  = getInputVal('val-r');
+  const vrl = getInputVal('val-rl');
+
+  if (vz)  sources.push({ id:'zillow',  label:'Zillow',       color:'zillow',  value:vz,  low:getInputVal('lo-z'),  high:getInputVal('hi-z')  });
+  if (vr)  sources.push({ id:'redfin',  label:'Redfin',       color:'redfin',  value:vr,  low:getInputVal('lo-r'),  high:getInputVal('hi-r')  });
+  if (vrl) sources.push({ id:'realtor', label:'Realtor.com',  color:'realtor', value:vrl, low:getInputVal('lo-rl'), high:getInputVal('hi-rl') });
+
+  if (sources.length === 0) {
+    if (!silent) alert('Please enter at least one estimate value.');
+    return;
+  }
+
+  const vals   = sources.map(s => s.value).sort((a,b) => a-b);
+  const avg    = Math.round(vals.reduce((a,b) => a+b, 0) / vals.length);
+  const median = vals.length % 2 === 0
+    ? Math.round((vals[vals.length/2 - 1] + vals[vals.length/2]) / 2)
+    : vals[Math.floor(vals.length/2)];
+  const spread    = vals[vals.length-1] - vals[0];
+  const spreadPct = avg > 0 ? spread / avg : 0;
+
+  // Assign high/mid/low badges
+  sources.forEach(s => {
+    if (s.value === vals[vals.length-1]) s.rank = 'high';
+    else if (s.value === vals[0])        s.rank = 'low';
+    else                                  s.rank = 'mid';
+  });
+
+  const fullAddr = [street, city, state, zip].filter(Boolean).join(', ');
+
+  currentData = { address: fullAddr, sources, avg, median, spread, spreadPct, lowVal: vals[0] };
+  renderResults(currentData);
+}
+
+function clearSearch() {
+  ['inp-street','inp-city','inp-state','inp-zip',
+   'val-z','lo-z','hi-z','val-r','lo-r','hi-r','val-rl','lo-rl','hi-rl'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('results').style.display = 'none';
+  currentData = null;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  RENDER
+// ══════════════════════════════════════════════════════════════════
+function fmt(n) { return '$' + Math.round(n).toLocaleString('en-US'); }
+
+function renderResults(d) {
+  document.getElementById('result-addr').textContent = d.address || 'Property Estimate';
+
+  // AVM cards
+  const grid = document.getElementById('avm-grid');
+  grid.innerHTML = d.sources.map(s => `
+    <div class="avm-card ${s.color}">
+      <div class="avm-source">${escHtml(s.label)}</div>
+      <div class="avm-value">${fmt(s.value)}</div>
+      ${s.low && s.high
+        ? `<div class="avm-range">Range: ${fmt(s.low)} – ${fmt(s.high)}</div>`
+        : '<div class="avm-range" style="color:transparent">—</div>'}
+      <span class="avm-badge badge-${s.rank}">${s.rank === 'high' ? 'Highest' : s.rank === 'low' ? 'Lowest' : 'Middle'}</span>
+    </div>
+  `).join('');
+
+  document.getElementById('sum-avg').textContent    = fmt(d.avg);
+  document.getElementById('sum-med').textContent    = fmt(d.median);
+  document.getElementById('sum-spread').textContent = d.sources.length > 1 ? fmt(d.spread) : 'N/A';
+
+  const warn = document.getElementById('variance-warn');
+  warn.classList.toggle('visible', d.spreadPct > 0.10 && d.sources.length > 1);
+
+  const res = document.getElementById('results');
+  res.style.display = 'block';
+  res.classList.add('visible');
+
+  calcInvestor();
+}
+
+function scrollToEdit() {
+  document.getElementById('inp-street').scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  ARV MODE
+// ══════════════════════════════════════════════════════════════════
+function setARV(mode) {
+  arvMode = mode;
+  ['avg','median','low','custom'].forEach(m => {
+    document.getElementById('arv-'+m).classList.toggle('active', m === mode);
+  });
+  document.getElementById('arv-custom-wrap').style.display = mode === 'custom' ? 'block' : 'none';
+  calcInvestor();
+}
+
+function getARV() {
+  if (!currentData) return 0;
+  if (arvMode === 'avg')    return currentData.avg;
+  if (arvMode === 'median') return currentData.median;
+  if (arvMode === 'low')    return currentData.lowVal;
+  if (arvMode === 'custom') return parseFloat(document.getElementById('inv-arv-custom').value) || 0;
+  return currentData.avg;
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  INVESTOR TOOLS
+// ══════════════════════════════════════════════════════════════════
+function toggleInvestor() {
+  const body  = document.getElementById('investor-body');
+  const arrow = document.getElementById('inv-arrow');
+  const open  = body.style.display === 'block';
+  body.style.display = open ? 'none' : 'block';
+  arrow.classList.toggle('open', !open);
+  if (!open) calcInvestor();
+}
+
+function calcInvestor() {
+  if (!currentData) return;
+  const arv    = getARV();
+  const rehab  = parseFloat(document.getElementById('inv-rehab').value)  || 0;
+  const hold   = parseFloat(document.getElementById('inv-hold').value)   || 0;
+  const close  = parseFloat(document.getElementById('inv-close').value)  || 0;
+  const profit = parseFloat(document.getElementById('inv-profit').value) || 0;
+  const assign = parseFloat(document.getElementById('inv-assign').value) || 0;
+  const mao    = arv - rehab - hold - close - profit - assign;
+
+  document.getElementById('inv-arv-disp').textContent  = arv    ? fmt(arv)    : '—';
+  document.getElementById('inv-r-rehab').textContent   = rehab  ? fmt(rehab)  : '—';
+  document.getElementById('inv-r-hold').textContent    = hold   ? fmt(hold)   : '—';
+  document.getElementById('inv-r-close').textContent   = close  ? fmt(close)  : '—';
+  document.getElementById('inv-r-profit').textContent  = profit ? fmt(profit) : '—';
+  document.getElementById('inv-r-assign').textContent  = assign ? fmt(assign) : '—';
+
+  const maoEl  = document.getElementById('inv-mao');
+  const maoRow = document.getElementById('mao-row');
+  maoEl.textContent = fmt(Math.max(0, mao));
+  maoRow.classList.toggle('mao-neg', mao < 0);
+
+  document.getElementById('inv-result').style.display = 'block';
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  COPY SUMMARY
+// ══════════════════════════════════════════════════════════════════
+function copySummary() {
+  if (!currentData) return;
+  const d = currentData;
+  const srcLines = d.sources.map(s =>
+    `${s.label.padEnd(14)}: ${fmt(s.value)}${s.low && s.high ? ' ('+fmt(s.low)+' – '+fmt(s.high)+')' : ''}`
+  ).join('\n');
+  const maoEl = document.getElementById('inv-mao');
+  const maoLine = maoEl && maoEl.textContent !== '—' ? `\nMax Allow. Offer: ${maoEl.textContent}` : '';
+  const text =
+`Home Value Compare
+${d.address}
+${'─'.repeat(38)}
+${srcLines}
+${'─'.repeat(38)}
+Average : ${fmt(d.avg)}
+Median  : ${fmt(d.median)}
+Spread  : ${d.sources.length > 1 ? fmt(d.spread) : 'N/A'}${maoLine}`;
+
+  navigator.clipboard.writeText(text).then(() => {
+    const btn = event.target;
+    btn.textContent = '✓ Copied!';
+    setTimeout(() => btn.textContent = '📋 Copy Summary', 1800);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  SAVE LEADS
+// ══════════════════════════════════════════════════════════════════
+function getLeads() {
+  try { return JSON.parse(localStorage.getItem('hvc_leads') || '[]'); }
+  catch { return []; }
+}
+function saveLeads(arr) { localStorage.setItem('hvc_leads', JSON.stringify(arr)); }
+
+function saveLead() {
+  if (!currentData) { alert('Run a calculation first.'); return; }
+  const notes  = document.getElementById('save-notes').value.trim();
+  const status = document.getElementById('save-status').value;
+  const maoEl  = document.getElementById('inv-mao');
+  const mao    = maoEl && maoEl.textContent !== '—' ? maoEl.textContent : null;
+
+  const lead = {
+    id:      Date.now(),
+    address: currentData.address,
+    avg:     currentData.avg,
+    spread:  currentData.spread,
+    sources: currentData.sources.length,
+    mao, notes, status,
+    date: new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})
+  };
+
+  const leads = getLeads();
+  leads.unshift(lead);
+  saveLeads(leads);
+  renderLeads();
+
+  const s = document.getElementById('save-success');
+  s.classList.add('show');
+  setTimeout(() => s.classList.remove('show'), 2000);
+  document.getElementById('save-notes').value = '';
+}
+
+function deleteLead(id) {
+  saveLeads(getLeads().filter(l => l.id !== id));
+  renderLeads();
+}
+
+function clearAllLeads() {
+  if (confirm('Delete all saved leads?')) { localStorage.removeItem('hvc_leads'); renderLeads(); }
+}
+
+function renderLeads() {
+  const leads   = getLeads();
+  const section = document.getElementById('leads-section');
+  const list    = document.getElementById('leads-list');
+
+  if (!leads.length) { section.classList.remove('visible'); return; }
+  section.classList.add('visible');
+  document.getElementById('leads-count').textContent = leads.length + ' lead' + (leads.length !== 1 ? 's' : '');
+
+  list.innerHTML = leads.map(l => `
+    <div class="lead-item">
+      <div class="lead-dot ${l.status}"></div>
+      <div class="lead-body">
+        <div class="lead-addr">${escHtml(l.address || '—')}</div>
+        <div class="lead-meta">Avg: ${fmt(l.avg)}${l.sources > 1 ? ' · Spread: '+fmt(l.spread) : ''}${l.mao ? ' · MAO: '+l.mao : ''} · ${l.date}</div>
+        ${l.notes ? `<div class="lead-notes">${escHtml(l.notes)}</div>` : ''}
+      </div>
+      <span class="lead-status status-${l.status}">${l.status}</span>
+      <button class="lead-del" onclick="deleteLead(${l.id})" title="Delete">×</button>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  EXPORT CSV
+// ══════════════════════════════════════════════════════════════════
+function exportCSV() {
+  const leads = getLeads();
+  if (!leads.length) { alert('No leads to export.'); return; }
+  const header = ['Date','Address','Avg AVM','Spread','MAO','Status','Notes'];
+  const rows = leads.map(l => [
+    l.date,
+    `"${(l.address||'').replace(/"/g,'""')}"`,
+    l.avg, l.spread, l.mao || '', l.status,
+    `"${(l.notes||'').replace(/"/g,'""')}"`
+  ]);
+  const csv  = [header,...rows].map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv],{type:'text/csv'});
+  const a    = document.createElement('a');
+  a.href     = URL.createObjectURL(blob);
+  a.download = 'home_value_compare_leads.csv';
+  a.click();
+}
+
+// ══════════════════════════════════════════════════════════════════
+//  UTILS
+// ══════════════════════════════════════════════════════════════════
+function escHtml(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+document.getElementById('inp-zip').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runSearch();
+});
+
+renderLeads();
+</script>
+</body>
+</html>
